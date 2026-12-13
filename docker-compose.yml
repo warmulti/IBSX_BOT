@@ -1,0 +1,18 @@
+services:
+  ibsx-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ibsx-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    # Use host networking if connecting to remote Postgres via a local SSH tunnel (127.0.0.1:5432)
+    # network_mode: host
+    ports:
+      - "127.0.0.1:8090:8090"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

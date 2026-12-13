@@ -1,0 +1,10 @@
+# Environment & secrets
+.env
+.env.local
+
+# Binaries & build artifacts
+/bin/
+/ibsx-bot
+/ibsx-bot.exe
+*.out
+*.log
