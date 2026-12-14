@@ -31,6 +31,7 @@ type XUIPanel struct {
 	BaseURL         string     `json:"base_url"`
 	Username        string     `json:"username"`
 	Password        string     `json:"password,omitempty"`
+	APIKey          string     `json:"api_key,omitempty"`
 	PublicHost      string     `json:"public_host"`
 	SubBaseURL      string     `json:"sub_base_url"`
 	InsecureTLS     bool       `json:"insecure_tls"`

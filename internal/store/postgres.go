@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS bot_settings (
 INSERT INTO bot_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 ALTER TABLE admins ADD COLUMN IF NOT EXISTS telegram_chat_id BIGINT;
 ALTER TABLE users  ADD COLUMN IF NOT EXISTS telegram_chat_id BIGINT;
+ALTER TABLE xui_panels ADD COLUMN IF NOT EXISTS api_key TEXT NOT NULL DEFAULT '';
 `
 	if _, err := s.pool.Exec(ctx, ddl); err != nil {
 		log.Printf("[DB] warning ensuring telegram bot schema: %v", err)
@@ -469,10 +470,10 @@ func (s *PostgresStore) DeleteActiveSession(ctx context.Context, uniqueID string
 func (s *PostgresStore) GetXUIPanel(ctx context.Context, id string) (*models.XUIPanel, error) {
 	var p models.XUIPanel
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, name, base_url, username, password, public_host, sub_base_url,
+		SELECT id, name, base_url, username, password, api_key, public_host, sub_base_url,
 		       insecure_tls, is_active, sync_interval_sec, last_sync_at, last_status, description, created_at, updated_at
 		FROM xui_panels WHERE id=$1`, id).
-		Scan(&p.ID, &p.Name, &p.BaseURL, &p.Username, &p.Password, &p.PublicHost, &p.SubBaseURL,
+		Scan(&p.ID, &p.Name, &p.BaseURL, &p.Username, &p.Password, &p.APIKey, &p.PublicHost, &p.SubBaseURL,
 			&p.InsecureTLS, &p.IsActive, &p.SyncIntervalSec, &p.LastSyncAt, &p.LastStatus, &p.Description, &p.CreatedAt, &p.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -482,7 +483,7 @@ func (s *PostgresStore) GetXUIPanel(ctx context.Context, id string) (*models.XUI
 
 func (s *PostgresStore) ListXUIPanels(ctx context.Context) ([]*models.XUIPanel, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, name, base_url, username, password, public_host, sub_base_url,
+		SELECT id, name, base_url, username, password, api_key, public_host, sub_base_url,
 		       insecure_tls, is_active, sync_interval_sec, last_sync_at, last_status, description, created_at, updated_at
 		FROM xui_panels ORDER BY name ASC`)
 	if err != nil {
@@ -492,7 +493,7 @@ func (s *PostgresStore) ListXUIPanels(ctx context.Context) ([]*models.XUIPanel, 
 	var out []*models.XUIPanel
 	for rows.Next() {
 		var p models.XUIPanel
-		if err := rows.Scan(&p.ID, &p.Name, &p.BaseURL, &p.Username, &p.Password, &p.PublicHost, &p.SubBaseURL,
+		if err := rows.Scan(&p.ID, &p.Name, &p.BaseURL, &p.Username, &p.Password, &p.APIKey, &p.PublicHost, &p.SubBaseURL,
 			&p.InsecureTLS, &p.IsActive, &p.SyncIntervalSec, &p.LastSyncAt, &p.LastStatus, &p.Description, &p.CreatedAt, &p.UpdatedAt); err != nil {
 			return nil, err
 		}

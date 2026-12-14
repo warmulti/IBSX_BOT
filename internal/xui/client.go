@@ -89,6 +89,10 @@ func NewClient(panel *models.XUIPanel) *Client {
 }
 
 func (c *Client) Login(ctx context.Context) error {
+	if strings.TrimSpace(c.panel.APIKey) != "" {
+		c.loggedIn = true
+		return nil
+	}
 	form := url.Values{}
 	form.Set("username", c.panel.Username)
 	form.Set("password", c.panel.Password)
@@ -121,6 +125,9 @@ func (c *Client) Login(ctx context.Context) error {
 }
 
 func (c *Client) ensureLogin(ctx context.Context) error {
+	if strings.TrimSpace(c.panel.APIKey) != "" {
+		return nil
+	}
 	if c.loggedIn {
 		return nil
 	}
@@ -144,6 +151,9 @@ func (c *Client) doJSON(ctx context.Context, method, path string, payload any) (
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
+	if apiKey := strings.TrimSpace(c.panel.APIKey); apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+apiKey)
+	}
 	if payload != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -155,6 +165,9 @@ func (c *Client) doJSON(ctx context.Context, method, path string, payload any) (
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusFound {
+		if strings.TrimSpace(c.panel.APIKey) != "" {
+			return nil, fmt.Errorf("3x-ui API key unauthorized (HTTP %d)", resp.StatusCode)
+		}
 		c.loggedIn = false
 		if err := c.Login(ctx); err != nil {
 			return nil, err
