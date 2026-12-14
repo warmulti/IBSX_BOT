@@ -21,17 +21,37 @@ import (
 
 var ErrPanelInactive = errors.New("3x-ui panel is inactive")
 
+type FlexJSONString string
+
+func (f *FlexJSONString) UnmarshalJSON(b []byte) error {
+	trimmed := bytes.TrimSpace(b)
+	if len(trimmed) == 0 || string(trimmed) == "null" {
+		*f = ""
+		return nil
+	}
+	if trimmed[0] == '"' {
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return err
+		}
+		*f = FlexJSONString(s)
+		return nil
+	}
+	*f = FlexJSONString(string(trimmed))
+	return nil
+}
+
 type InboundSummary struct {
-	ID             int          `json:"id"`
-	Remark         string       `json:"remark"`
-	Protocol       string       `json:"protocol"`
-	Port           int          `json:"port"`
-	Enable         bool         `json:"enable"`
-	Listen         string       `json:"listen"`
-	Settings       string       `json:"settings"`
-	StreamSettings string       `json:"streamSettings"`
-	ClientStats    []ClientStat `json:"clientStats"`
-	ClientCount    int          `json:"client_count"`
+	ID             int            `json:"id"`
+	Remark         string         `json:"remark"`
+	Protocol       string         `json:"protocol"`
+	Port           int            `json:"port"`
+	Enable         bool           `json:"enable"`
+	Listen         string         `json:"listen"`
+	Settings       FlexJSONString `json:"settings"`
+	StreamSettings FlexJSONString `json:"streamSettings"`
+	ClientStats    []ClientStat   `json:"clientStats"`
+	ClientCount    int            `json:"client_count"`
 }
 
 type ClientStat struct {
@@ -382,7 +402,7 @@ func DetectDefaultFlow(inb *InboundSummary) string {
 	if !strings.EqualFold(inb.Protocol, "vless") {
 		return ""
 	}
-	lower := strings.ToLower(inb.StreamSettings)
+	lower := strings.ToLower(string(inb.StreamSettings))
 	if strings.Contains(lower, `"reality"`) && (strings.Contains(lower, `"tcp"`) || !strings.Contains(lower, `"ws"`)) {
 		return "xtls-rprx-vision"
 	}
